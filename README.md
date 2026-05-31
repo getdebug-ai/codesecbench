@@ -1,6 +1,8 @@
-# @getdebug/bench
+# AI-App Security Benchmark — harness
 
-Comparison harness: runs `getdebug` + `gitleaks` + `trufflehog` against a corpus of public repos, captures findings + scan times, computes cross-tool overlap. Produces a JSON record + Markdown summary you can paste into a post or commit to the repo.
+Runs `getdebug` + `gitleaks` + `trufflehog` against a corpus of public repos, captures findings + scan times, computes cross-tool overlap, and (when labels are present) per-tool precision/recall. The reference implementation of the open methodology in [`METHODOLOGY.md`](METHODOLOGY.md).
+
+> **Status:** v0.1 — secrets-scanning comparison only. AI-app-specific categories (prompt injection, unsafe tool output, client-side LLM key, etc.) land in v0.2 with their own fixture repos. See METHODOLOGY.md for the broader scope.
 
 ## What it measures
 

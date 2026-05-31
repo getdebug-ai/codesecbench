@@ -28,6 +28,40 @@ export interface CanonFinding {
   key: string;
 }
 
+// Verdict is the labeled ground-truth for a finding, sourced from an
+// out-of-band labels file (bench/labels/<repo>.json). When present, the
+// aggregator computes per-tool precision and recall against this label
+// set. Without labels, only the cross-tool overlap is available.
+//
+// - `tp` (true positive): real leak, correctly flagged
+// - `fp` (false positive): not a real leak, but the tool fired
+// - `fn` (false negative): real leak, the tool missed it (used for recall;
+//   appears in labels but not in any tool's findings)
+// - `unknown`: label not yet assigned (the default)
+export type Verdict = "tp" | "fp" | "fn" | "unknown";
+
+export interface LabelEntry {
+  // Cross-tool key matching CanonFinding.key (filePath:line:snippet).
+  // Allows multiple tools' detections of the same secret to share one label.
+  key: string;
+  verdict: Verdict;
+  // Free-form reviewer note. "AWS test account, not production" etc.
+  note?: string;
+  // Reviewer who labeled it (GitHub handle or initial).
+  reviewer?: string;
+  // ISO timestamp the label was applied.
+  reviewedAt?: string;
+}
+
+export interface RepoLabels {
+  // `owner/repo` for cross-reference with RepoSpec.name.
+  repo: string;
+  // Cloned commit SHA the labels were applied against. Labels can drift
+  // when the repo changes; the SHA pin lets us detect that.
+  sha?: string;
+  entries: LabelEntry[];
+}
+
 export interface ToolResult {
   tool: "getdebug" | "gitleaks" | "trufflehog";
   toolVersion: string;
