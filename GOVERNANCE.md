@@ -1,17 +1,17 @@
-# AISecBench — Governance (v0.1, draft)
+# Governance (v0.1, draft) — AI-app security benchmark
 
-> This document declares the governance model AISecBench commits to. It applies the moment the project is anything more than getdebug's internal harness — i.e., the moment any external tool maintainer or independent researcher wants a maintainer seat.
+> This document declares the governance model the benchmark commits to. It applies the moment the project is anything more than getdebug's internal harness — i.e., the moment any external tool maintainer or independent researcher wants a maintainer seat.
 
 ## Status today
 
-**Solo maintenance, acknowledged.** getdebug is currently the only maintainer of AISecBench and is one of the tools the benchmark grades. This is documented in [METHODOLOGY.md](METHODOLOGY.md) and on [getdebug.dev/bench](https://www.getdebug.dev/bench) — not hidden behind branding. The conflict-of-interest reducer is the openness of the methodology + corpus + harness, all MIT-licensed and re-runnable.
+**Solo maintenance, acknowledged.** getdebug is currently the only maintainer of the benchmark and is one of the tools the benchmark grades. This is documented in [METHODOLOGY.md](METHODOLOGY.md) and on [getdebug.dev/bench](https://www.getdebug.dev/bench) — not hidden behind branding. The conflict-of-interest reducer is the openness of the methodology + corpus + harness, all MIT-licensed and re-runnable.
 
 ## What triggers graduation
 
-The project moves to a neutral GitHub org (`aisecbench` namespace claim pending) and adopts the multi-maintainer governance below the moment **any one of the following** is true:
+The project moves to a neutral GitHub org (name pending) and adopts the multi-maintainer governance below the moment **any one of the following** is true:
 
 1. **A maintainer of a tool currently in the benchmark** (gitleaks, trufflehog, semgrep, snyk, CodeQL, getdebug, or any future addition) requests a maintainer seat. Acceptance is the default; refusal requires a public explanation.
-2. **A maintainer of a new tool wants their tool included.** They contribute a runner adapter (see `src/runners/`) and the AISecBench maintainers review for fairness of default flags.
+2. **A maintainer of a new tool wants their tool included.** They contribute a runner adapter (see `src/runners/`) and the the benchmark maintainers review for fairness of default flags.
 3. **An independent security researcher** with a public track record commits to ≥10 hours/month of corpus expansion, label adjudication, or methodology review.
 
 The graduation isn't gated on getdebug's preference; it's gated on the trigger above. If the trigger fires and getdebug delays the move, that's a documented failure of this governance doc and the third-party should escalate.
@@ -49,8 +49,8 @@ Right now, getdebug pays for:
 
 Post-graduation, these are donated to whatever neutral entity hosts the project:
 
-- The npm scope `@aisecbench` (or equivalent) is claimed and transferred to the org.
-- The domain (`aisecbench.dev` / `.org`, pending claim) is registered and transferred.
+- An npm scope is claimed and transferred to the org.
+- A domain (`.dev` TLD likely) is registered and transferred.
 - Compute for any continuous benchmark (e.g. nightly runs) is donated by maintainer teams in rotation, or the project applies for OSS hosting from a neutral provider (Cloudflare Workers / Fly.io free tier / similar).
 
 getdebug's commitment: when graduation fires, **the project leaves `getdebug-ai/debug`** and we do not retain any veto rights over the moved repo beyond our slot in the multi-maintainer rules above.

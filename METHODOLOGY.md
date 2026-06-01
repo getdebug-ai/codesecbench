@@ -1,6 +1,8 @@
-# AISecBench — AI-App Security Benchmark · Methodology
+# AI-app security benchmark — methodology
 
-> v0.2 spec, June 2026. Maintained by getdebug today; intended to graduate to a neutral GitHub org with co-maintainer governance once external maintainers want a seat. See [GOVERNANCE.md](GOVERNANCE.md) for the graduation plan.
+> v0.2 spec, June 2026. **Name pending** — "AISecBench" was originally proposed but collides with aisecbench.com (editorial site covering model-side eval: jailbreak / prompt-injection / safety benchmarks). Our scope is scanner-side / app-code-side, so the namespace overlap is awkward enough to warrant a new name.
+>
+> Maintained by getdebug today; intended to graduate to a neutral GitHub org with co-maintainer governance once external maintainers want a seat. See [GOVERNANCE.md](GOVERNANCE.md) for the graduation plan.
 >
 > Methodology, corpus, and labels are MIT-licensed. Anyone can reproduce; anyone can dispute via PR. The conflict-of-interest reducer is **openness, not brand distance**.
 
@@ -132,11 +134,11 @@ philosophy is verification-first.
 
 The honest situation as of v0.2:
 
-- **Maintainer:** getdebug. The harness, fixtures, methodology, and labels in this repo are authored by getdebug. The package name in the workspace is `aisecbench`; the surrounding org `getdebug-ai/debug` is the temporary home until a neutral repo move.
+- **Maintainer:** getdebug. The harness, fixtures, methodology, and labels in this repo are authored by getdebug. The package lives in this monorepo as `@getdebug/bench`; the surrounding org `getdebug-ai/debug` is the temporary home until a neutral repo move.
 - **Conflict of interest, acknowledged.** getdebug is one of the three scanners the v0.1 corpus run grades and one of the three scored on v0.2 fixtures. Pretending otherwise via a brand game would be worse than naming it.
 - **Why we still publish it.** A benchmark with one acknowledged-conflicted maintainer + an open methodology + an open corpus + a re-runnable harness is more useful than no benchmark at all. The reproducibility is the credibility — every number on `getdebug.dev/bench` can be regenerated from this repo in 10 minutes.
 - **What we don't do.** Cherry-pick the corpus to favor getdebug. Suppress runs where competitors win (gitleaks finds 22 plants on Leaky-Repo to our 9 — published verbatim on `/bench`). Withhold methodology details.
-- **Graduation plan.** When at least one external tool maintainer (gitleaks, trufflehog, semgrep, or any AI-security tool team) wants a co-maintainer seat, the project moves to a neutral GitHub org (`aisecbench` namespace pending claim) and adopts the governance described in [GOVERNANCE.md](GOVERNANCE.md). Until then: the costume would be worse than the honest affiliation.
+- **Graduation plan.** When at least one external tool maintainer (gitleaks, trufflehog, semgrep, or any AI-security tool team) wants a co-maintainer seat, the project moves to a neutral GitHub org (name pending) and adopts the governance described in [GOVERNANCE.md](GOVERNANCE.md). Until then: the costume would be worse than the honest affiliation.
 
 ## Decision records
 

@@ -1,8 +1,8 @@
 {
-  "name": "aisecbench",
+  "name": "@getdebug/bench",
   "version": "0.1.0",
   "private": true,
-  "description": "AISecBench — the AI-App Security Benchmark. Reference harness comparing security scanners against a corpus of public repos + hand-crafted fixtures spanning prompt injection, unsafe tool output, and client-side LLM key exposure.",
+  "description": "Reference harness for an AI-app security benchmark (name pending). Compares security scanners against a corpus of public repos + hand-crafted fixtures for client-side LLM key exposure (v0.2) + prompt injection / unsafe tool output (v0.3 planned).",
   "license": "MIT",
   "type": "module",
   "scripts": {

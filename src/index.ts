@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// AISecBench (workspace package: `aisecbench`) — comparison harness for
-// AI-app security scanners.
+// @getdebug/bench — comparison harness for AI-app security scanners.
+// (Project brand name pending; "AISecBench" was proposed but collides
+// with aisecbench.com which covers model-side eval, a different scope.)
 //
 //   pnpm scan [--limit N] [--workdir /path] [--keep-clones]
 //     Clones each repo in src/repos.ts, runs every tool against it,

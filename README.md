@@ -1,10 +1,12 @@
-# AISecBench — AI-App Security Benchmark (reference harness)
+# AI-app security benchmark — reference harness
+
+> **Name pending.** The project name `AISecBench` was originally proposed but turned out to collide with the existing editorial site at aisecbench.com (which covers the model-side: jailbreak resistance, prompt-injection detection, agent robustness — a different scope from this harness, which is app/code-side). A new neutral name is being chosen.
 
 Runs `getdebug` + `gitleaks` + `trufflehog` against a corpus of public repos, captures findings + scan times, computes cross-tool overlap, and (when labels are present) per-tool precision/recall. The reference implementation of the open methodology in [`METHODOLOGY.md`](METHODOLOGY.md).
 
 > **Status:** v0.1 — real-world corpus secrets-scanning comparison. v0.2 — hand-crafted fixture corpus for **client-side LLM key** exposure (live). v0.3 — **prompt injection** + **unsafe tool output** with mock-LLM SDK stubs (decision records locked, fixtures pending).
 
-> **Who runs this today.** getdebug is the maintainer of the AISecBench reference harness as of June 2026 and is one of the tools the benchmark grades. This is acknowledged explicitly, not hidden — the conflict-of-interest reducer is **openness, not brand distance**: methodology, corpus, and harness are MIT-licensed; anyone can re-run, anyone can dispute via PR. See [GOVERNANCE.md](GOVERNANCE.md) for the graduation plan to a neutral GitHub org once external co-maintainers want a seat.
+> **Who runs this today.** getdebug is the maintainer of this reference harness as of June 2026 and is one of the tools the benchmark grades. This is acknowledged explicitly, not hidden — the conflict-of-interest reducer is **openness, not brand distance**: methodology, corpus, and harness are MIT-licensed; anyone can re-run, anyone can dispute via PR. See [GOVERNANCE.md](GOVERNANCE.md) for the graduation plan to a neutral GitHub org once external co-maintainers want a seat.
 
 ## What it measures
 
@@ -23,7 +25,7 @@ Runs `getdebug` + `gitleaks` + `trufflehog` against a corpus of public repos, ca
 
 ```bash
 # Install workspace deps
-pnpm install --filter aisecbench...
+pnpm install --filter @getdebug/bench...
 
 cd bench
 
