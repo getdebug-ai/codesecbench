@@ -9,6 +9,8 @@
     "scan": "tsx src/index.ts scan",
     "fixtures": "tsx src/index.ts fixtures",
     "fixtures:rebuild": "tsx src/index.ts rebuild",
+    "label": "tsx src/index.ts label",
+    "score": "tsx src/index.ts score",
     "report": "tsx src/index.ts report",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

@@ -34,15 +34,23 @@ import {
   rebuildAll,
   renderRebuildMarkdown,
 } from "./rebuild.js";
+import {
+  findLatestRunJson,
+  renderScoreMarkdown,
+  runLabeler,
+  scoreRunAgainstLabels,
+} from "./label.js";
 import type { BenchRun, RepoResult } from "./types.js";
 
 interface Args {
-  command: "scan" | "report" | "fixtures" | "rebuild";
+  command: "scan" | "report" | "fixtures" | "rebuild" | "label" | "score";
   limit?: number;
   workdir?: string;
   keepClones: boolean;
   inFile?: string;
   byteDiff: boolean;
+  filterRepo?: string;
+  reviewer?: string;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -51,10 +59,12 @@ function parseArgs(argv: string[]): Args {
     command !== "scan" &&
     command !== "report" &&
     command !== "fixtures" &&
-    command !== "rebuild"
+    command !== "rebuild" &&
+    command !== "label" &&
+    command !== "score"
   ) {
     throw new Error(
-      `unknown command: ${command ?? "(none)"} — use 'scan', 'fixtures', 'rebuild', or 'report'`,
+      `unknown command: ${command ?? "(none)"} — use 'scan', 'fixtures', 'rebuild', 'label', 'score', or 'report'`,
     );
   }
   const args: Args = { command, keepClones: false, byteDiff: false };
@@ -65,6 +75,8 @@ function parseArgs(argv: string[]): Args {
     else if (a === "--keep-clones") args.keepClones = true;
     else if (a === "--in") args.inFile = rest[++i];
     else if (a === "--byte-diff") args.byteDiff = true;
+    else if (a === "--repo") args.filterRepo = rest[++i];
+    else if (a === "--reviewer") args.reviewer = rest[++i];
     else throw new Error(`unknown flag: ${a}`);
   }
   return args;
@@ -75,7 +87,53 @@ async function main(): Promise<void> {
   if (args.command === "scan") await cmdScan(args);
   else if (args.command === "fixtures") await cmdFixtures(args);
   else if (args.command === "rebuild") await cmdRebuild(args);
+  else if (args.command === "label") await cmdLabel(args);
+  else if (args.command === "score") await cmdScore(args);
   else await cmdReport(args);
+}
+
+async function cmdLabel(args: Args): Promise<void> {
+  const resultsDir = join(import.meta.dirname ?? "", "..", "results");
+  const inFile = args.inFile ?? findLatestRunJson(resultsDir);
+  if (!inFile) {
+    process.stderr.write(
+      "no scan results to label. Run `pnpm scan` first, or pass --in <path>.\n",
+    );
+    process.exit(1);
+  }
+  const labelsRoot = join(import.meta.dirname ?? "", "..", "labels");
+  process.stderr.write(`bench label: in=${inFile}, labels=${labelsRoot}\n`);
+  const opts: {
+    inFile: string;
+    filterRepo?: string;
+    reviewer?: string;
+    labelsRoot: string;
+  } = { inFile, labelsRoot };
+  if (args.filterRepo) opts.filterRepo = args.filterRepo;
+  if (args.reviewer) opts.reviewer = args.reviewer;
+  await runLabeler(opts);
+}
+
+async function cmdScore(args: Args): Promise<void> {
+  const resultsDir = join(import.meta.dirname ?? "", "..", "results");
+  const inFile = args.inFile ?? findLatestRunJson(resultsDir);
+  if (!inFile) {
+    process.stderr.write("no scan results to score. Run `pnpm scan` first.\n");
+    process.exit(1);
+  }
+  const labelsRoot = join(import.meta.dirname ?? "", "..", "labels");
+  const run = JSON.parse(readFileSync(inFile, "utf8")) as BenchRun;
+  const scores = scoreRunAgainstLabels(run, labelsRoot);
+
+  const outDir = resultsDir;
+  mkdirSync(outDir, { recursive: true });
+  const ts = new Date().toISOString().replace(/[:.]/g, "-");
+  const mdPath = join(outDir, `score-${ts}.md`);
+  const md = renderScoreMarkdown(scores);
+  writeFileSync(mdPath, md);
+  writeFileSync(join(outDir, "score-latest.md"), md);
+  process.stdout.write(md + "\n");
+  process.stderr.write(`\nwrote ${mdPath}\n`);
 }
 
 async function cmdRebuild(args: Args): Promise<void> {

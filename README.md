@@ -57,6 +57,15 @@ pnpm fixtures:rebuild
 
 # Same, with informational byte-level diff vs the committed artifact
 pnpm fixtures:rebuild --byte-diff
+
+# Interactively adjudicate a scan's findings into bench/labels/
+# (Track B — fingerprint-only, never raw secrets — see
+# bench/labels/README.md and [[bench-no-raw-live-secrets]])
+pnpm label                              # latest run, all repos
+pnpm label --repo stackitcloud/rag-template --reviewer fafa
+
+# Compute per-tool precision/recall against the committed labels
+pnpm score
 ```
 
 ## Output
