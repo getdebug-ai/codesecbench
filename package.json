@@ -1,8 +1,8 @@
 {
-  "name": "@getdebug/bench",
+  "name": "aisecbench",
   "version": "0.1.0",
   "private": true,
-  "description": "Comparison harness: run getdebug + gitleaks + trufflehog against a corpus of public repos, compare findings count, scan time, and cross-tool overlap.",
+  "description": "AISecBench — the AI-App Security Benchmark. Reference harness comparing security scanners against a corpus of public repos + hand-crafted fixtures spanning prompt injection, unsafe tool output, and client-side LLM key exposure.",
   "license": "MIT",
   "type": "module",
   "scripts": {
