@@ -22,20 +22,37 @@ copies each fixture to a tmpdir at scan time and rewrites placeholders into
 shape-valid synthetic keys. The detectors-under-test see real-shape strings;
 the repo history stays clean.
 
-**Filename rule for dotenv files.** The root `.gitignore` blocks `.env.*`
-across the whole repo as a real safety net against credential leaks.
-Fixtures that need to be materialized as `.env`, `.env.local`,
-`.env.production`, etc. are committed with a leading `dotenv` prefix:
+**Filename rule for dotenv + artifact dirs.** The root `.gitignore` blocks
+`.env.*`, `**/.next/`, and `**/dist/` as a real safety net (no real
+credentials committed; no stray dev builds tracked). Fixtures that need
+those names at scan time are committed with a leading `dot…` prefix and
+rehydrated by the materializer:
 
-| In-repo (committed) | Materialized (what scanners see) |
-|---|---|
-| `dotenv` | `.env` |
-| `dotenv.local` | `.env.local` |
-| `dotenv.production` | `.env.production` |
+| In-repo (committed)   | Materialized (what scanners + oracle see) |
+|-----------------------|-------------------------------------------|
+| `dotenv`              | `.env`                                    |
+| `dotenv.local`        | `.env.local`                              |
+| `dotenv.production`   | `.env.production`                         |
+| `dotnext/static/…`    | `.next/static/…` (Next.js build artifact) |
+| `dotdist/assets/…`    | `dist/assets/…` (Vite build artifact)     |
+| `dotsvelte-kit/…`     | `.svelte-kit/…`                           |
+| `dotoutput/…`         | `.output/…` (Nuxt)                        |
 
 The materializer rehydrates the dot at scan time. Don't bypass this by
 exempting paths in `.gitignore` — keeping the global rule bright-line
-matters more than fixture authoring ergonomics.
+matters more than fixture authoring ergonomics. The allowlist of
+dot-prefixed directory names lives in `bench/src/fixtures.ts`
+(`DOT_DIRS`); add new entries there.
+
+**Pre-built artifacts.** Framework fixtures (`next.js`, `vite`, …) commit
+the build output under `dotnext/static/` or `dotdist/assets/` so the
+bundle-grep oracle runs without re-building per-scan. The build harness
+used to produce the artifact (`package.json`, `tsconfig.json`,
+`next.config.js` or `vite.config.ts`, `index.html`, root `layout.tsx`)
+lives in `_build/` next to the artifact. Rebuilding from scratch:
+`pnpm fixtures --rebuild` (see [bench/README.md](../README.md)). The
+nightly CI workflow runs the same rebuild and diffs against the
+committed artifact.
 
 ## Categories (v0.2)
 

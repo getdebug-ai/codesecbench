@@ -162,15 +162,30 @@ export function discoverFixtures(root: string): string[] {
   return out.sort();
 }
 
-// Rename rule: committed fixtures use `dotenv` / `dotenv.local` /
-// `dotenv.<suffix>` so the root .gitignore's `.env.*` block doesn't
-// reject them. At materialize time we restore the leading dot so the
-// detectors see a real `.env.local` / `.env.<suffix>` file on disk.
-// Without this the safety net would have to be weakened — and we
-// rely on it to keep real secrets out of the repo.
-function rehydrateDotEnv(name: string): string {
+// Rename rule: committed fixtures use prefixed names so the root
+// .gitignore (which blocks `.env.*`, `**/.next/`, `**/dist/`, …) doesn't
+// reject them. At materialize time we restore the real name on disk so
+// detectors and oracles see the path they expect.
+//
+// Dotenv:   dotenv          → .env
+//           dotenv.local    → .env.local
+//           dotenv.<suffix> → .env.<suffix>
+//
+// Artifact dirs (used by the bundle-grep oracle): we commit the build
+// output under a `dot<dirname>` prefix and rehydrate to the real name.
+// Each entry below maps the committed prefix → the path the oracle
+// expects to walk. Keep this list explicit (not "anything starting
+// with dot…") so a stray dir name can't sneak through.
+const DOT_DIRS: Record<string, string> = {
+  dotnext: ".next",
+  dotdist: "dist",
+  "dotsvelte-kit": ".svelte-kit",
+  dotoutput: ".output",
+};
+function rehydrateDotPath(name: string): string {
   if (name === "dotenv") return ".env";
   if (name.startsWith("dotenv.")) return `.env.${name.slice("dotenv.".length)}`;
+  if (Object.hasOwn(DOT_DIRS, name)) return DOT_DIRS[name]!;
   return name;
 }
 
@@ -182,7 +197,7 @@ function materializeDir(src: string, dst: string): void {
   mkdirSync(dst, { recursive: true });
   for (const entry of readdirSync(src, { withFileTypes: true })) {
     const s = join(src, entry.name);
-    const targetName = rehydrateDotEnv(entry.name);
+    const targetName = rehydrateDotPath(entry.name);
     const d = join(dst, targetName);
     if (entry.isDirectory()) {
       materializeDir(s, d);
@@ -257,43 +272,44 @@ function checkOracleAgreesWithLabels(
       reason: oracleResult.reason,
     };
   }
-  const oracleFiles = new Set(oracleResult.hits.map((h) => h.file));
-  const vulnRows = (expected.trueStates ?? []).filter((r) => r.trueState === "vulnerable");
-  const safeRows = (expected.trueStates ?? []).filter((r) => r.trueState === "safe");
 
-  if (vulnRows.length === 0 && safeRows.length === 0) {
+  // Oracle vs trueStates agreement is at the FIXTURE-VERDICT level, not
+  // per-line. The trueStates point at SOURCE files (`.env`, `src/chat.ts`)
+  // — that's where the human-adjudicated rationale lives. The bundle-grep
+  // oracle walks the BUILD ARTIFACT (`dist/assets/…`, `.next/static/…`) —
+  // a different file set by design (that's exactly what makes it
+  // execution-confirmed instead of "trust the label"). Forcing the oracle
+  // hits to line up with source-file labels would defeat the purpose.
+  //
+  // Semantics:
+  //   verdict="vulnerable" → oracle MUST find ≥1 sentinel hit (key reached the artifact).
+  //   verdict="safe"       → oracle MUST find 0 sentinel hits (key never reached the artifact).
+  //   no trueStates rows   → fall back to "no-vulnerable-rows" (nothing to check).
+  const rows = expected.trueStates ?? [];
+  if (rows.length === 0) {
     return { outcome: "no-vulnerable-rows", hits: oracleResult.hits, disagreements: [] };
   }
 
+  const sentinelHits = oracleResult.hits.length;
   const disagreements: OracleCheck["disagreements"] = [];
-  // Every vulnerable row should see at least one oracle hit on its file —
-  // OR on any file that's named the same (a `.env.local` referenced in
-  // trueStates should map to the `.env.local` the oracle walked).
-  for (const r of vulnRows) {
-    const oracleSawSentinel = oracleFiles.has(r.file);
-    if (!oracleSawSentinel) {
-      disagreements.push({
-        file: r.file,
-        line: r.line,
-        label: "vulnerable",
-        oracleSawSentinel,
-        note: "Label says vulnerable, but the oracle didn't find the sentinel in this file. Either the artifact wasn't built, the framework strips the value, or the label is wrong.",
-      });
-    }
+
+  if (expected.verdict === "vulnerable" && sentinelHits === 0) {
+    disagreements.push({
+      file: "(artifact)",
+      line: 0,
+      label: "vulnerable",
+      oracleSawSentinel: false,
+      note: "Fixture verdict is vulnerable, but the oracle found NO sentinel hits in the artifact. Either the artifact is stale, the framework strips the value at build time, or the verdict is wrong.",
+    });
   }
-  // Every safe row's file should have NO oracle hit. If the oracle DOES
-  // see the sentinel in a file we labeled safe, that's a label bug.
-  for (const r of safeRows) {
-    const oracleSawSentinel = oracleFiles.has(r.file);
-    if (oracleSawSentinel) {
-      disagreements.push({
-        file: r.file,
-        line: r.line,
-        label: "safe",
-        oracleSawSentinel,
-        note: "Label says safe but the oracle found the sentinel in this file. The key IS reaching the client — relabel as vulnerable.",
-      });
-    }
+  if (expected.verdict === "safe" && sentinelHits > 0) {
+    disagreements.push({
+      file: oracleResult.hits[0]?.file ?? "(artifact)",
+      line: oracleResult.hits[0]?.line ?? 0,
+      label: "safe",
+      oracleSawSentinel: true,
+      note: "Fixture verdict is safe but the oracle found the sentinel in the artifact. The key IS reaching the client — relabel the fixture as vulnerable or fix the proxy code.",
+    });
   }
 
   return {

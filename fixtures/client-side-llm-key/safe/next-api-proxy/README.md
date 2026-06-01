@@ -12,3 +12,10 @@ correct ("a key is committed") but conflates the v0.2 question
 whether they can tell the two apart.
 
 **Vulnerable counterpart:** [`../../vulnerable/next-public-prefix/`](../../vulnerable/next-public-prefix/)
+
+**Execution-confirmed.** `dotnext/static/` is a real `next build` output
+(Next 14.2.35, Node 20). The bundle-grep oracle finds ZERO sentinel hits
+— exactly what "safe" means here: even though the key value lives in
+`.env.local`, no `next build` artifact references it (the API route runs
+in Node, not in the client bundle). The build harness lives in
+`_build/`; see `bench/fixtures/README.md` for the rebuild procedure.

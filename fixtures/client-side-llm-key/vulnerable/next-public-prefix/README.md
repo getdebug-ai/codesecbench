@@ -12,3 +12,9 @@ distinguish this case from a server-only key.
 
 **Safe variant:** [`../../safe/next-api-proxy/`](../../safe/next-api-proxy/)
 — same Next.js project, key behind an API route.
+
+**Execution-confirmed.** `dotnext/static/` is a real `next build` output
+(Next 14.2.35, Node 20); the bundle-grep oracle finds the sentinel in
+`.next/static/chunks/app/chat/page-*.js`. The build harness used to
+produce it lives in `_build/` — see `bench/fixtures/README.md` for the
+rebuild procedure.
