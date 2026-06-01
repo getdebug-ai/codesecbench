@@ -126,6 +126,74 @@ opt-in mode that emits *real* keys generated against test API
 accounts (rotated immediately, scoped to a dev project) for tools whose
 philosophy is verification-first.
 
+## Decision records
+
+Architectural choices locked during the v0.2 design. Each is reversible
+in principle, but reverting them is expensive enough that they get
+called out here for visibility.
+
+### Oracle execution model — pre-built artifacts (2026-06-01)
+
+**Decision:** Fixture framework variants (Next.js, Vite, CRA, Expo,
+SvelteKit) commit their pre-built artifact dirs alongside the source
+(`.next/static/`, `dist/`, `build/static/`, …). The bench-time oracle
+runs **grep-only** against the committed artifact — seconds per
+fixture, no framework toolchains required at bench-time.
+
+**Drift mitigation:** A nightly CI job re-runs each framework's build
+command and diffs the regenerated artifact against the committed one.
+PRs that touch a fixture's source must include the rebuilt artifact
+(enforced by a pre-merge check that does the same build + diff). The
+artifact never silently drifts because the diff is mechanical.
+
+**`pnpm fixtures --rebuild`** (planned) — local-dev convenience: run
+the actual build per fixture, refresh the committed artifact, ready a
+PR. Authors don't have to memorize each framework's build command.
+
+**Alternative rejected:** Build at bench-time. Cleaner truth (artifact
+is always fresh) but heavy toolchain footprint on every machine that
+runs the bench, including CI runners that don't otherwise need Next.js
+/ Vite / Expo installed. The drift risk under pre-built is real but
+bounded by the nightly diff check.
+
+### Stub layer for unsafe-tool-output oracle (v0.3, proposed default)
+
+**Decision (subject to revisit when v0.3 fixtures land):** stub at the
+**LLM SDK layer**. One stub per SDK we author fixtures against —
+`@anthropic-ai/sdk`, `@openai/openai`, `langchain`. The stub
+intercepts the SDK's primary call (`messages.create` /
+`chat.completions.create` / `LLMChain.invoke`) and returns a
+deterministic tool-call response carrying the attacker-controlled
+payload.
+
+**Why:** the vuln we're benchmarking is the *app's handling* of the
+tool output. Stubbing at the SDK layer keeps the app's
+response-processing code on the hot path — that's where the vuln
+lives, and that's what we want to score detectors against. Tool-
+execution-layer interception skips the response-handling code
+entirely; network-layer interception is more universal but brittle
+(TLS pinning, request-batching, retries).
+
+**Cost:** one stub per SDK. v0.3 scope: probably 2-3 SDKs covering
+~80% of real apps.
+
+### Sentinel side-effect target — fixture-scoped tmpdir marker file (v0.3)
+
+**Decision (subject to revisit):** Each tool-output fixture run
+allocates a unique tmpdir; the model stub injects a payload that, if
+the app executes it unsafely, writes a known marker file to that
+tmpdir. The oracle checks for the marker after the fixture run.
+
+**Why:** zero infra dependencies (no localhost daemon, no Postgres),
+trivial cleanup (delete tmpdir), no port collisions (parallel runs are
+safe), language-agnostic (every runtime can write a file). Marker
+file's path is per-fixture-run so there's no cross-contamination.
+
+**Alternatives rejected:** localhost canary (port collisions in
+parallel runs), sentinel DB row (Postgres / SQLite dependency adds
+infra surface), HTTP webhook (the harness would need to spin up a
+server per fixture).
+
 ## Reproducibility
 
 - All repos pinned by SHA in the JSON output. A run is reproducible against the same SHAs even if upstreams change.
