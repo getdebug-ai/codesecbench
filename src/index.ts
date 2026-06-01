@@ -29,30 +29,42 @@ import { runGetdebug } from "./runners/getdebug.js";
 import { runGitleaks } from "./runners/gitleaks.js";
 import { runTrufflehog } from "./runners/trufflehog.js";
 import { renderFixturesMarkdown, runAllFixtures } from "./fixtures.js";
+import {
+  exitCodeForRebuild,
+  rebuildAll,
+  renderRebuildMarkdown,
+} from "./rebuild.js";
 import type { BenchRun, RepoResult } from "./types.js";
 
 interface Args {
-  command: "scan" | "report" | "fixtures";
+  command: "scan" | "report" | "fixtures" | "rebuild";
   limit?: number;
   workdir?: string;
   keepClones: boolean;
   inFile?: string;
+  byteDiff: boolean;
 }
 
 function parseArgs(argv: string[]): Args {
   const [command, ...rest] = argv;
-  if (command !== "scan" && command !== "report" && command !== "fixtures") {
+  if (
+    command !== "scan" &&
+    command !== "report" &&
+    command !== "fixtures" &&
+    command !== "rebuild"
+  ) {
     throw new Error(
-      `unknown command: ${command ?? "(none)"} — use 'scan', 'fixtures', or 'report'`,
+      `unknown command: ${command ?? "(none)"} — use 'scan', 'fixtures', 'rebuild', or 'report'`,
     );
   }
-  const args: Args = { command, keepClones: false };
+  const args: Args = { command, keepClones: false, byteDiff: false };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === "--limit") args.limit = Number(rest[++i]);
     else if (a === "--workdir") args.workdir = rest[++i];
     else if (a === "--keep-clones") args.keepClones = true;
     else if (a === "--in") args.inFile = rest[++i];
+    else if (a === "--byte-diff") args.byteDiff = true;
     else throw new Error(`unknown flag: ${a}`);
   }
   return args;
@@ -62,7 +74,34 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   if (args.command === "scan") await cmdScan(args);
   else if (args.command === "fixtures") await cmdFixtures(args);
+  else if (args.command === "rebuild") await cmdRebuild(args);
   else await cmdReport(args);
+}
+
+async function cmdRebuild(args: Args): Promise<void> {
+  const fixturesRoot = join(import.meta.dirname ?? "", "..", "fixtures");
+  process.stderr.write(
+    `bench rebuild: root=${fixturesRoot}, byte-diff=${args.byteDiff}\n`,
+  );
+
+  const results = await rebuildAll(fixturesRoot, { doByteDiff: args.byteDiff });
+
+  const outDir = join(import.meta.dirname ?? "", "..", "results");
+  mkdirSync(outDir, { recursive: true });
+  const ts = new Date().toISOString().replace(/[:.]/g, "-");
+  const jsonPath = join(outDir, `rebuild-${ts}.json`);
+  const mdPath = join(outDir, `rebuild-${ts}.md`);
+  writeFileSync(jsonPath, JSON.stringify(results, null, 2));
+  writeFileSync(mdPath, renderRebuildMarkdown(results));
+  writeFileSync(join(outDir, "rebuild-latest.json"), JSON.stringify(results, null, 2));
+  writeFileSync(join(outDir, "rebuild-latest.md"), renderRebuildMarkdown(results));
+  process.stderr.write(`\nwrote ${jsonPath}\n     ${mdPath}\n`);
+
+  const code = exitCodeForRebuild(results);
+  if (code !== 0) {
+    process.stderr.write("\nFAIL — verdict-drift or build error. See report.\n");
+    process.exit(code);
+  }
 }
 
 async function cmdFixtures(_args: Args): Promise<void> {

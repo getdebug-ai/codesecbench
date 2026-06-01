@@ -43,6 +43,20 @@ pnpm report
 
 # Render a specific run
 pnpm report --in results/run-2026-05-31T22-58-12-345Z.json
+
+# Run the fixture corpus (precision/recall per tool against
+# code-level trueStates, plus the bundle-grep oracle on the
+# committed framework artifacts)
+pnpm fixtures
+
+# Rebuild framework fixture artifacts from their _build/ harness
+# and confirm the rebuild still demonstrates the fixture verdict.
+# Hard-fails on verdict drift; the nightly CI workflow runs the
+# same check.
+pnpm fixtures:rebuild
+
+# Same, with informational byte-level diff vs the committed artifact
+pnpm fixtures:rebuild --byte-diff
 ```
 
 ## Output

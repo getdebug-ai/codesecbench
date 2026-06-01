@@ -154,15 +154,23 @@ SvelteKit) commit their pre-built artifact dirs alongside the source
 runs **grep-only** against the committed artifact — seconds per
 fixture, no framework toolchains required at bench-time.
 
-**Drift mitigation:** A nightly CI job re-runs each framework's build
-command and diffs the regenerated artifact against the committed one.
-PRs that touch a fixture's source must include the rebuilt artifact
-(enforced by a pre-merge check that does the same build + diff). The
-artifact never silently drifts because the diff is mechanical.
+**Drift mitigation (live):** Each fixture commits a `_build/` harness
+(`package.json`, `next.config.js` or `vite.config.ts`, `tsconfig.json`,
+`index.html`, root `layout.tsx`) next to its committed artifact.
+`pnpm fixtures:rebuild` (in `bench/`) stitches fixture sources + the
+`_build/` overlay into a tmpdir, runs the real framework build, and
+greps the rebuilt artifact for the placeholder token. The script
+hard-fails on **verdict drift** — when the rebuilt artifact contradicts
+the fixture's verdict (a "safe" fixture now leaks, or a "vulnerable"
+fixture no longer leaks). The nightly CI workflow
+[.github/workflows/bench-fixtures-rebuild.yml](../.github/workflows/bench-fixtures-rebuild.yml)
+runs the same check at 06:00 UTC and on any PR touching `bench/fixtures/**`.
 
-**`pnpm fixtures --rebuild`** (planned) — local-dev convenience: run
-the actual build per fixture, refresh the committed artifact, ready a
-PR. Authors don't have to memorize each framework's build command.
+**Artifact-level byte diff** (opt-in via `--byte-diff`) is currently
+informational only — platform / dep-version skew between dev machines
+(macOS) and CI Linux runners means small byte differences are expected.
+The verdict-level check is the load-bearing one. We'll tighten the byte
+diff to a hard gate once a pinned build container lands.
 
 **Alternative rejected:** Build at bench-time. Cleaner truth (artifact
 is always fresh) but heavy toolchain footprint on every machine that

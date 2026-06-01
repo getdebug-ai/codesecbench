@@ -8,6 +8,7 @@
   "scripts": {
     "scan": "tsx src/index.ts scan",
     "fixtures": "tsx src/index.ts fixtures",
+    "fixtures:rebuild": "tsx src/index.ts rebuild",
     "report": "tsx src/index.ts report",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
