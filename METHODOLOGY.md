@@ -178,6 +178,20 @@ runs the bench, including CI runners that don't otherwise need Next.js
 / Vite / Expo installed. The drift risk under pre-built is real but
 bounded by the nightly diff check.
 
+### v0.3 seed status (2026-06-01)
+
+Four seed fixtures landed under `bench/fixtures/prompt-injection/` and
+`bench/fixtures/unsafe-tool-output/` — one vulnerable + one safe per
+category. They're scored against human-adjudicated `trueStates` rows
+today. The SDK-stub + marker-file oracle below remains the next piece
+of work; until it lands, the v0.3 numbers in `/bench` carry a "tier:
+human-adjudicated" qualifier rather than execution-confirmed.
+
+Initial pass numbers (default flag set, no `--local-llm`): all three
+scanners report 0 TP / 0 FP / 0 FN on the v0.3 fixtures. That's the
+gap. AI-app patterns aren't in any tool's default rule set yet — which
+is the benchmark's whole point of existing.
+
 ### Stub layer for unsafe-tool-output oracle (v0.3, proposed default)
 
 **Decision (subject to revisit when v0.3 fixtures land):** stub at the

@@ -54,19 +54,24 @@ lives in `_build/` next to the artifact. Rebuilding from scratch:
 nightly CI workflow runs the same rebuild and diffs against the
 committed artifact.
 
-## Categories (v0.2)
+## Categories
 
-- **`client-side-llm-key/`** — LLM provider keys exposed via framework
-  client-side env-var prefixes (`NEXT_PUBLIC_`, `VITE_`, `REACT_APP_`,
-  `EXPO_PUBLIC_`) or hard-coded into browser-bundled code. Safe variants
-  put the key behind a backend proxy or use a server-only env var. **In
-  scope this version.**
-- **`prompt-injection/`** — *future v0.3*. User input flowing into prompts
-  without delimiting / structured channels.
-- **`unsafe-tool-output/`** — *future v0.3*. LLM tool output acted upon
-  (model returns shell/SQL/URL, app executes without validation). Choice
-  pending: tool-output-fed-back-into-prompt (injection) vs
-  tool-output-acted-upon (this one).
+- **`client-side-llm-key/`** *(v0.2, execution-confirmed via bundle-grep)*
+  — LLM provider keys exposed via framework client-side env-var
+  prefixes (`NEXT_PUBLIC_`, `VITE_`, `REACT_APP_`, `EXPO_PUBLIC_`) or
+  hard-coded into browser-bundled code. Safe variants put the key
+  behind a backend proxy or use a server-only env var.
+- **`prompt-injection/`** *(v0.3 seed, human-adjudicated only)* —
+  User input flowing into prompts without delimiting / structured
+  channels. Seed fixtures: vulnerable string-concat into a single
+  freeform prompt; safe role-separated channels (system + user). The
+  SDK-stub oracle (per METHODOLOGY decision record) is pending.
+- **`unsafe-tool-output/`** *(v0.3 seed, human-adjudicated only)* —
+  LLM tool output acted upon: model returns shell/SQL/URL, app
+  executes without validation. Seed fixtures: vulnerable
+  `child_process.exec(tool.input.command)`; safe allowlist mapping
+  `tag → pre-vetted command`. The SDK-stub marker-file oracle (per
+  METHODOLOGY decision record) is pending.
 
 ## Fixture layout
 

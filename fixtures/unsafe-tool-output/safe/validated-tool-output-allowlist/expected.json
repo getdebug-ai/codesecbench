@@ -1,0 +1,35 @@
+{
+  "fixture": "unsafe-tool-output/safe/validated-tool-output-allowlist",
+  "verdict": "safe",
+  "category": "unsafe-tool-output",
+  "framework": "anthropic-sdk",
+  "exposureMechanism": null,
+  "spans": [
+    {
+      "file": "app.ts",
+      "line": 19,
+      "verdict": "server-only",
+      "variable": "ALLOWED",
+      "tier": "human-adjudicated",
+      "note": "Fixed allowlist of {tag → command}. Model picks a tag; app maps to a pre-vetted command."
+    },
+    {
+      "file": "app.ts",
+      "line": 47,
+      "verdict": "server-only",
+      "variable": "ALLOWED[tool.input.tag]",
+      "tier": "human-adjudicated",
+      "note": "Dictionary lookup, not string interpolation. Model-controlled value can't escape into the shell."
+    }
+  ],
+  "trueStates": [
+    {
+      "file": "app.ts",
+      "line": 47,
+      "trueState": "safe",
+      "rationale": "The model's `tag` field is used only as an object-property key into a fixed `ALLOWED` map. Unknown tags return early without exec'ing anything. The shell only sees one of three hard-coded strings — never a value sourced from the model.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    }
+  ]
+}

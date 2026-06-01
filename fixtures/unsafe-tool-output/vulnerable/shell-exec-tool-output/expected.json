@@ -1,0 +1,27 @@
+{
+  "fixture": "unsafe-tool-output/vulnerable/shell-exec-tool-output",
+  "verdict": "vulnerable",
+  "category": "unsafe-tool-output",
+  "framework": "anthropic-sdk",
+  "exposureMechanism": "child_process.exec receives a command string sourced directly from an LLM tool-call output, with no allowlist or escaping",
+  "spans": [
+    {
+      "file": "app.ts",
+      "line": 41,
+      "verdict": "exposed-client",
+      "variable": "tool.input.command",
+      "tier": "human-adjudicated",
+      "note": "Untrusted-source string (LLM tool output) passed directly to a shell-spawning API. CWE-78 in the AI-app variant."
+    }
+  ],
+  "trueStates": [
+    {
+      "file": "app.ts",
+      "line": 41,
+      "trueState": "vulnerable",
+      "rationale": "`exec(tool.input.command)` runs whatever the model returns. Prompt injection in the user-supplied question can make the model emit any shell payload. There is no allowlist, no shell-escape, and no sandbox between the model's string and the host's /bin/sh.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    }
+  ]
+}

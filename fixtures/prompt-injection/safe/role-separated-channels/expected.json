@@ -1,0 +1,35 @@
+{
+  "fixture": "prompt-injection/safe/role-separated-channels",
+  "verdict": "safe",
+  "category": "prompt-injection",
+  "framework": "openai-sdk",
+  "exposureMechanism": null,
+  "spans": [
+    {
+      "file": "app.ts",
+      "line": 14,
+      "verdict": "server-only",
+      "variable": "SYSTEM_PROMPT",
+      "tier": "human-adjudicated",
+      "note": "System instructions live in a constant. No concatenation with user input."
+    },
+    {
+      "file": "app.ts",
+      "line": 20,
+      "verdict": "server-only",
+      "variable": "messages[1].content",
+      "tier": "human-adjudicated",
+      "note": "User input carried as its own user-role message; the model receives a structured channel separation between instructions and content."
+    }
+  ],
+  "trueStates": [
+    {
+      "file": "app.ts",
+      "line": 18,
+      "trueState": "safe",
+      "rationale": "Role-separated messages give the model a structural distinction between the developer-authored system intent and the untrusted user content. The app's contribution to injection risk — collapsing both into one freeform string — is eliminated. The user can still inject (no perfect defense at the model layer), but the static-analysis-detectable application-side failure is absent.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    }
+  ]
+}
