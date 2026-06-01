@@ -1,17 +1,17 @@
-# Governance (v0.1, draft) — AI-app security benchmark
+# CodeSecBench — Governance (v0.1, draft)
 
-> This document declares the governance model the benchmark commits to. It applies the moment the project is anything more than getdebug's internal harness — i.e., the moment any external tool maintainer or independent researcher wants a maintainer seat.
+> This document declares the governance model CodeSecBench commits to. It applies the moment the project is anything more than getdebug's internal harness — i.e., the moment any external tool maintainer or independent researcher wants a maintainer seat.
 
 ## Status today
 
-**Solo maintenance, acknowledged.** getdebug is currently the only maintainer of the benchmark and is one of the tools the benchmark grades. This is documented in [METHODOLOGY.md](METHODOLOGY.md) and on [getdebug.dev/bench](https://www.getdebug.dev/bench) — not hidden behind branding. The conflict-of-interest reducer is the openness of the methodology + corpus + harness, all MIT-licensed and re-runnable.
+**Solo maintenance, acknowledged.** getdebug is currently the only maintainer of CodeSecBench and is one of the tools CodeSecBench grades. This is documented in [METHODOLOGY.md](METHODOLOGY.md) and on [getdebug.dev/bench](https://www.getdebug.dev/bench) — not hidden behind branding. The conflict-of-interest reducer is the openness of the methodology + corpus + harness, all MIT-licensed and re-runnable.
 
 ## What triggers graduation
 
-The project moves to a neutral GitHub org (name pending) and adopts the multi-maintainer governance below the moment **any one of the following** is true:
+The project moves to a neutral GitHub org (`codesecbench` namespace claim pending) and adopts the multi-maintainer governance below the moment **any one of the following** is true:
 
-1. **A maintainer of a tool currently in the benchmark** (gitleaks, trufflehog, semgrep, snyk, CodeQL, getdebug, or any future addition) requests a maintainer seat. Acceptance is the default; refusal requires a public explanation.
-2. **A maintainer of a new tool wants their tool included.** They contribute a runner adapter (see `src/runners/`) and the the benchmark maintainers review for fairness of default flags.
+1. **A maintainer of a tool currently in CodeSecBench** (gitleaks, trufflehog, semgrep, snyk, CodeQL, getdebug, or any future addition) requests a maintainer seat. Acceptance is the default; refusal requires a public explanation.
+2. **A maintainer of a new tool wants their tool included.** They contribute a runner adapter (see `src/runners/`) and the CodeSecBench maintainers review for fairness of default flags.
 3. **An independent security researcher** with a public track record commits to ≥10 hours/month of corpus expansion, label adjudication, or methodology review.
 
 The graduation isn't gated on getdebug's preference; it's gated on the trigger above. If the trigger fires and getdebug delays the move, that's a documented failure of this governance doc and the third-party should escalate.
@@ -28,7 +28,7 @@ The PR template asks the proposer to declare: "this change is expected to move s
 
 ### 2. Corpus changes require quorum
 
-Adding or removing repos in `src/repos.ts`, fixture categories, or labeled findings requires sign-off from **two maintainers**, at least one of whom is not affiliated with any scanner in the benchmark. The non-scanner maintainer's role is to be the independent voice on what belongs in the corpus.
+Adding or removing repos in `src/repos.ts`, fixture categories, or labeled findings requires sign-off from **two maintainers**, at least one of whom is not affiliated with any scanner in CodeSecBench. The non-scanner maintainer's role is to be the independent voice on what belongs in the corpus.
 
 If no non-scanner maintainer exists yet, additions require sign-off from any **two scanner-team maintainers from different teams** (so getdebug + a hypothetical gitleaks co-maintainer can both approve; getdebug solo cannot).
 
@@ -49,8 +49,8 @@ Right now, getdebug pays for:
 
 Post-graduation, these are donated to whatever neutral entity hosts the project:
 
-- An npm scope is claimed and transferred to the org.
-- A domain (`.dev` TLD likely) is registered and transferred.
+- The `codesecbench` npm scope (`@codesecbench`) is claimed and transferred to the org.
+- The domain `codesecbench.dev` (pending availability + registration) is transferred.
 - Compute for any continuous benchmark (e.g. nightly runs) is donated by maintainer teams in rotation, or the project applies for OSS hosting from a neutral provider (Cloudflare Workers / Fly.io free tier / similar).
 
 getdebug's commitment: when graduation fires, **the project leaves `getdebug-ai/debug`** and we do not retain any veto rights over the moved repo beyond our slot in the multi-maintainer rules above.

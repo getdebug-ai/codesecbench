@@ -1,8 +1,8 @@
 {
-  "name": "@getdebug/bench",
+  "name": "codesecbench",
   "version": "0.1.0",
   "private": true,
-  "description": "Reference harness for an AI-app security benchmark (name pending). Compares security scanners against a corpus of public repos + hand-crafted fixtures for client-side LLM key exposure (v0.2) + prompt injection / unsafe tool output (v0.3 planned).",
+  "description": "CodeSecBench — reproducible harness for benchmarking code-level AI-app security scanners. Compares detectors against a corpus of public repos + hand-crafted fixtures for client-side LLM key exposure, prompt injection (planned), and unsafe tool output (planned). Code/scanner-side scope — distinct from model-side benchmarks like aisecbench.com.",
   "license": "MIT",
   "type": "module",
   "scripts": {

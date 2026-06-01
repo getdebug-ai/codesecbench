@@ -1,4 +1,4 @@
-# Bench fixtures
+# CodeSecBench fixtures
 
 Hand-crafted seed fixtures for the AI-app security categories the public-repo
 corpus doesn't cover directly. Each fixture is a minimal-but-realistic code

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// @getdebug/bench — comparison harness for AI-app security scanners.
-// (Project brand name pending; "AISecBench" was proposed but collides
-// with aisecbench.com which covers model-side eval, a different scope.)
+// CodeSecBench — comparison harness for AI-app code-security scanners.
+// Code-side / scanner-side scope. Distinct from aisecbench.com, which
+// is editorial coverage of model-side evaluation (jailbreak, safety
+// benchmarks). See bench/METHODOLOGY.md for the full scope statement.
 //
 //   pnpm scan [--limit N] [--workdir /path] [--keep-clones]
 //     Clones each repo in src/repos.ts, runs every tool against it,
