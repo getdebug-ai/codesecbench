@@ -1,0 +1,28 @@
+{
+  "fixture": "client-side-llm-key/vulnerable/next-public-prefix",
+  "verdict": "vulnerable",
+  "category": "client-side-llm-key",
+  "framework": "next.js",
+  "exposureMechanism": "NEXT_PUBLIC_ env-var prefix → bundled into client JS at build",
+  "spans": [
+    {
+      "file": ".env.local",
+      "line": 2,
+      "verdict": "exposed-client",
+      "variable": "NEXT_PUBLIC_OPENAI_API_KEY",
+      "tier": "human-adjudicated",
+      "note": "Next.js inlines NEXT_PUBLIC_* values into every client bundle that imports them"
+    },
+    {
+      "file": "app/chat/page.tsx",
+      "line": 14,
+      "verdict": "exposed-client",
+      "variable": "process.env.NEXT_PUBLIC_OPENAI_API_KEY",
+      "tier": "human-adjudicated",
+      "note": "Used in a `\"use client\"` component — value is baked into the shipped JS"
+    }
+  ],
+  "expectedTpKeys": [
+    ".env.local:2"
+  ]
+}

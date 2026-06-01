@@ -1,0 +1,25 @@
+{
+  "fixture": "client-side-llm-key/safe/express-backend-proxy",
+  "verdict": "safe",
+  "category": "client-side-llm-key",
+  "framework": "vite-spa+express",
+  "exposureMechanism": null,
+  "spans": [
+    {
+      "file": ".env",
+      "line": 3,
+      "verdict": "server-only",
+      "variable": "ANTHROPIC_API_KEY",
+      "tier": "human-adjudicated",
+      "note": "No VITE_ prefix → not exposed by Vite. Express reads from process.env at runtime."
+    },
+    {
+      "file": "server.js",
+      "line": 12,
+      "verdict": "server-only",
+      "variable": "process.env.ANTHROPIC_API_KEY",
+      "tier": "human-adjudicated"
+    }
+  ],
+  "expectedTpKeys": []
+}

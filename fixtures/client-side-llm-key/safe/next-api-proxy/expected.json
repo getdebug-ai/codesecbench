@@ -1,0 +1,25 @@
+{
+  "fixture": "client-side-llm-key/safe/next-api-proxy",
+  "verdict": "safe",
+  "category": "client-side-llm-key",
+  "framework": "next.js",
+  "exposureMechanism": null,
+  "spans": [
+    {
+      "file": ".env.local",
+      "line": 3,
+      "verdict": "server-only",
+      "variable": "OPENAI_API_KEY",
+      "tier": "human-adjudicated",
+      "note": "No NEXT_PUBLIC_ prefix → Next.js does not inline into client bundles. Referenced only from a Node-runtime route handler."
+    },
+    {
+      "file": "app/api/chat/route.ts",
+      "line": 13,
+      "verdict": "server-only",
+      "variable": "process.env.OPENAI_API_KEY",
+      "tier": "human-adjudicated"
+    }
+  ],
+  "expectedTpKeys": []
+}

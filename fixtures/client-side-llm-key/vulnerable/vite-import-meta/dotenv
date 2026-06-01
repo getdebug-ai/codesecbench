@@ -1,0 +1,2 @@
+# Vite bundles every VITE_-prefixed env var into the browser build.
+VITE_ANTHROPIC_API_KEY=<<PLACEHOLDER_ANTHROPIC_KEY>>

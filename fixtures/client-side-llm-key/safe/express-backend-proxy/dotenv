@@ -1,0 +1,3 @@
+# Plain ANTHROPIC_API_KEY — no VITE_ prefix. Vite refuses to expose it
+# in import.meta.env on the client. Express reads it from process.env.
+ANTHROPIC_API_KEY=<<PLACEHOLDER_ANTHROPIC_KEY>>

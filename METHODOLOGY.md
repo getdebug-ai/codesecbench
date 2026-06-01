@@ -97,6 +97,35 @@ Precision = `tp / (tp + fp)`. Recall = `tp / (tp + fn)`.
 
 Until labels exist, the harness reports cross-tool overlap only.
 
+## Fixture keys — what you'll see in the data
+
+The v0.2 fixtures use **synthetic shape-valid keys**, rewritten in from
+placeholder markers at scan time (see [`fixtures/README.md`](fixtures/README.md)).
+They match our detector's regex shapes and don't contain `example`/`dummy`/`placeholder`
+substrings that would trip suppression filters. They do **not** carry the
+real internal structure (e.g. OpenAI's `T3BlbkFJ` base64 marker, the
+checksums some providers embed) that more conservative detectors require.
+
+Consequence: in the v0.2 fixture results you should expect
+
+- **getdebug** to flag every synthetic key that matches its regex set.
+- **gitleaks** to flag most synthetic keys; their stricter regex misses
+  some shapes ours catches (the v0.1 corpus sweep already showed this
+  goes the other way too — gitleaks has patterns we don't).
+- **trufflehog** to flag *very few* synthetic keys, often zero. Their
+  detectors require structural validation (length-and-character
+  signatures, occasionally a verification round-trip) before emitting.
+  This is the trade they explicitly made — fewer synthetic-shape false
+  positives, at the cost of synthetic-fixture recall.
+
+Read those numbers as evidence of the **tool's design philosophy**, not
+its quality. trufflehog's killer feature is "verify the secret actually
+works"; it's not built to compete on synthetic-fixture recall, and a
+benchmark that pretends otherwise is misleading. v0.3 will add an
+opt-in mode that emits *real* keys generated against test API
+accounts (rotated immediately, scoped to a dev project) for tools whose
+philosophy is verification-first.
+
 ## Reproducibility
 
 - All repos pinned by SHA in the JSON output. A run is reproducible against the same SHAs even if upstreams change.

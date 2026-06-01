@@ -1,0 +1,2 @@
+# Next.js inlines anything prefixed NEXT_PUBLIC_ into the client bundle.
+NEXT_PUBLIC_OPENAI_API_KEY=<<PLACEHOLDER_OPENAI_PROJECT_KEY>>

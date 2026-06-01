@@ -1,0 +1,20 @@
+{
+  "fixture": "client-side-llm-key/vulnerable/direct-hardcode-browser",
+  "verdict": "vulnerable",
+  "category": "client-side-llm-key",
+  "framework": "vanilla-html",
+  "exposureMechanism": "hard-coded string literal in browser-shipped JS",
+  "spans": [
+    {
+      "file": "chat.js",
+      "line": 4,
+      "verdict": "exposed-client",
+      "variable": "OPENAI_API_KEY",
+      "tier": "human-adjudicated",
+      "note": "String literal in a <script type=module> served to the browser. Worst-case baseline; every detector should fire."
+    }
+  ],
+  "expectedTpKeys": [
+    "chat.js:4"
+  ]
+}

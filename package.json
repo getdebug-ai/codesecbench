@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "scan": "tsx src/index.ts scan",
+    "fixtures": "tsx src/index.ts fixtures",
     "report": "tsx src/index.ts report",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

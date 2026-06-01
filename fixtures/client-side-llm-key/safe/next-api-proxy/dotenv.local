@@ -1,0 +1,3 @@
+# No NEXT_PUBLIC_ prefix — Next.js keeps this server-only. The build
+# rejects any client-component reference to a non-prefixed env var.
+OPENAI_API_KEY=<<PLACEHOLDER_OPENAI_PROJECT_KEY>>

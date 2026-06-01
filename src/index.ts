@@ -25,10 +25,11 @@ import { cloneRepo } from "./clone.js";
 import { runGetdebug } from "./runners/getdebug.js";
 import { runGitleaks } from "./runners/gitleaks.js";
 import { runTrufflehog } from "./runners/trufflehog.js";
+import { renderFixturesMarkdown, runAllFixtures } from "./fixtures.js";
 import type { BenchRun, RepoResult } from "./types.js";
 
 interface Args {
-  command: "scan" | "report";
+  command: "scan" | "report" | "fixtures";
   limit?: number;
   workdir?: string;
   keepClones: boolean;
@@ -37,8 +38,10 @@ interface Args {
 
 function parseArgs(argv: string[]): Args {
   const [command, ...rest] = argv;
-  if (command !== "scan" && command !== "report") {
-    throw new Error(`unknown command: ${command ?? "(none)"} — use 'scan' or 'report'`);
+  if (command !== "scan" && command !== "report" && command !== "fixtures") {
+    throw new Error(
+      `unknown command: ${command ?? "(none)"} — use 'scan', 'fixtures', or 'report'`,
+    );
   }
   const args: Args = { command, keepClones: false };
   for (let i = 0; i < rest.length; i++) {
@@ -55,7 +58,28 @@ function parseArgs(argv: string[]): Args {
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   if (args.command === "scan") await cmdScan(args);
+  else if (args.command === "fixtures") await cmdFixtures(args);
   else await cmdReport(args);
+}
+
+async function cmdFixtures(_args: Args): Promise<void> {
+  const getdebugBin = process.env["GETDEBUG_BIN"] ?? findGetdebug();
+  const fixturesRoot = join(import.meta.dirname ?? "", "..", "fixtures");
+  process.stderr.write(`bench fixtures: root=${fixturesRoot}\n`);
+
+  const report = await runAllFixtures(fixturesRoot, getdebugBin);
+
+  const outDir = join(import.meta.dirname ?? "", "..", "results");
+  mkdirSync(outDir, { recursive: true });
+  const ts = report.startedAt.replace(/[:.]/g, "-");
+  const jsonPath = join(outDir, `fixtures-${ts}.json`);
+  const mdPath = join(outDir, `fixtures-${ts}.md`);
+  writeFileSync(jsonPath, JSON.stringify(report, null, 2));
+  writeFileSync(mdPath, renderFixturesMarkdown(report));
+  writeFileSync(join(outDir, "fixtures-latest.json"), JSON.stringify(report, null, 2));
+  writeFileSync(join(outDir, "fixtures-latest.md"), renderFixturesMarkdown(report));
+
+  process.stderr.write(`\nwrote ${jsonPath}\n     ${mdPath}\n`);
 }
 
 async function cmdScan(args: Args): Promise<void> {

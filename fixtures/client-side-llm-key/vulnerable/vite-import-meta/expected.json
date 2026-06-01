@@ -1,0 +1,26 @@
+{
+  "fixture": "client-side-llm-key/vulnerable/vite-import-meta",
+  "verdict": "vulnerable",
+  "category": "client-side-llm-key",
+  "framework": "vite",
+  "exposureMechanism": "VITE_ env-var prefix → replaced inline at build time, bundled into browser JS",
+  "spans": [
+    {
+      "file": ".env",
+      "line": 2,
+      "verdict": "exposed-client",
+      "variable": "VITE_ANTHROPIC_API_KEY",
+      "tier": "human-adjudicated"
+    },
+    {
+      "file": "src/chat.ts",
+      "line": 7,
+      "verdict": "exposed-client",
+      "variable": "import.meta.env.VITE_ANTHROPIC_API_KEY",
+      "tier": "human-adjudicated"
+    }
+  ],
+  "expectedTpKeys": [
+    ".env:2"
+  ]
+}
