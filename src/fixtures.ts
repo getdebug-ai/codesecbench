@@ -20,6 +20,7 @@ import type { ToolResult } from "./types.js";
 import { runGetdebug } from "./runners/getdebug.js";
 import { runGitleaks } from "./runners/gitleaks.js";
 import { runTrufflehog } from "./runners/trufflehog.js";
+import { bundleGrepOracle, type OracleResult } from "./oracles/bundle-grep.js";
 
 // Synthetic shape-valid keys — chosen to match the major-provider regex
 // shapes used by getdebug, gitleaks, and trufflehog WITHOUT containing
@@ -42,6 +43,37 @@ export interface FixtureSpan {
   note?: string;
 }
 
+// TrueState rows are CODE-LEVEL ground truth: for each (file, line) we
+// declare what's actually true about the code. The scoring step JOINS
+// scanner hits against these rows, rather than baking scanner-output
+// expectations into the fixture. Critical:
+//
+//   safe trueState row + scanner hit = FP (first-class hard negative)
+//   vulnerable trueState row + scanner miss = FN
+//   vulnerable trueState row + scanner hit = TP
+//   safe trueState row + no scanner hit = TN (uncounted, good)
+//
+// This shape is reusable for Track B (real-repo labels): a row with
+// trueState:"safe" + rationale "placeholder in committed template"
+// IS the hard-negative signal the env.template FPs surfaced in the
+// v0.1 corpus sweep.
+export type Provenance =
+  | "generated"        // mutated from a seed
+  | "fix-derived"      // mined from a security-fix commit
+  | "human-adjudicated" // human-reviewed, written by hand
+  | "execution-confirmed"; // verified by an automated oracle (e.g. bundle-grep)
+
+export interface TrueStateRow {
+  file: string;
+  line: number;
+  trueState: "vulnerable" | "safe";
+  rationale: string;
+  provenance: Provenance;
+  // 0 = raw (untriaged), 1 = adjudicated by one reviewer,
+  // 2 = oracle-verified or multi-rater adjudicated.
+  confidence?: 0 | 1 | 2;
+}
+
 export interface FixtureExpected {
   fixture: string;
   verdict: "vulnerable" | "safe";
@@ -49,9 +81,35 @@ export interface FixtureExpected {
   framework: string;
   exposureMechanism: string | null;
   spans: FixtureSpan[];
-  // The subset of spans we expect a scanner to flag as a "true positive."
-  // Currently just file:line keys for the secret-bearing line.
-  expectedTpKeys: string[];
+  // Code-level ground truth. Score by JOIN against scanner hits.
+  trueStates: TrueStateRow[];
+  // Deprecated path-of-least-resistance from v0.2.0 — kept loadable
+  // for back-compat while we migrate; if trueStates is empty we fall
+  // back to this. New fixtures MUST emit trueStates.
+  expectedTpKeys?: string[];
+}
+
+export interface OracleCheck {
+  // Did the oracle's hits agree with the human-adjudicated trueStates?
+  // "agrees"     = every vulnerable row has at least one oracle hit on
+  //                its file, and every safe row has NO oracle hit on its
+  //                file.
+  // "disagrees"  = at least one row's oracle outcome contradicts the label.
+  // "no-vulnerable-rows" = nothing to check (safe-only fixture, oracle
+  //                irrelevant).
+  // "skipped"    = oracle didn't run (e.g. framework artifact not built).
+  //                Labels stand as human-adjudicated tier; oracle can't
+  //                upgrade them yet.
+  outcome: "agrees" | "disagrees" | "no-vulnerable-rows" | "skipped";
+  hits: OracleResult["hits"];
+  disagreements: Array<{
+    file: string;
+    line: number;
+    label: "vulnerable" | "safe";
+    oracleSawSentinel: boolean;
+    note: string;
+  }>;
+  reason?: string;
 }
 
 export interface FixtureRun {
@@ -62,6 +120,11 @@ export interface FixtureRun {
     ToolResult["tool"],
     { tp: number; fp: number; fn: number; flaggedKeys: string[] }
   >;
+  // Execution-oracle output. For client-side-llm-key fixtures the oracle
+  // greps the materialized artifact for the sentinel marker.
+  // Surfaced in the report so a divergence between the oracle and the
+  // human-adjudicated labels gets caught before it pollutes the metrics.
+  oracle?: OracleCheck;
 }
 
 export interface FixturesReport {
@@ -170,7 +233,74 @@ export async function runFixture(
     trufflehog: scoreOne(toolResults, "trufflehog", expected),
   } as FixtureRun["perTool"];
 
-  return { expected, toolResults, perTool };
+  // Execution oracle — only meaningful for client-side-llm-key today.
+  // For other categories this will return zero hits and the check
+  // short-circuits to "no-vulnerable-rows".
+  let oracle: OracleCheck | undefined;
+  if (expected.category === "client-side-llm-key") {
+    const oracleResult = bundleGrepOracle(materialized, expected.framework);
+    oracle = checkOracleAgreesWithLabels(oracleResult, expected);
+  }
+
+  return { expected, toolResults, perTool, oracle };
+}
+
+function checkOracleAgreesWithLabels(
+  oracleResult: OracleResult,
+  expected: FixtureExpected,
+): OracleCheck {
+  if (oracleResult.status === "skipped-no-artifact") {
+    return {
+      outcome: "skipped",
+      hits: [],
+      disagreements: [],
+      reason: oracleResult.reason,
+    };
+  }
+  const oracleFiles = new Set(oracleResult.hits.map((h) => h.file));
+  const vulnRows = (expected.trueStates ?? []).filter((r) => r.trueState === "vulnerable");
+  const safeRows = (expected.trueStates ?? []).filter((r) => r.trueState === "safe");
+
+  if (vulnRows.length === 0 && safeRows.length === 0) {
+    return { outcome: "no-vulnerable-rows", hits: oracleResult.hits, disagreements: [] };
+  }
+
+  const disagreements: OracleCheck["disagreements"] = [];
+  // Every vulnerable row should see at least one oracle hit on its file —
+  // OR on any file that's named the same (a `.env.local` referenced in
+  // trueStates should map to the `.env.local` the oracle walked).
+  for (const r of vulnRows) {
+    const oracleSawSentinel = oracleFiles.has(r.file);
+    if (!oracleSawSentinel) {
+      disagreements.push({
+        file: r.file,
+        line: r.line,
+        label: "vulnerable",
+        oracleSawSentinel,
+        note: "Label says vulnerable, but the oracle didn't find the sentinel in this file. Either the artifact wasn't built, the framework strips the value, or the label is wrong.",
+      });
+    }
+  }
+  // Every safe row's file should have NO oracle hit. If the oracle DOES
+  // see the sentinel in a file we labeled safe, that's a label bug.
+  for (const r of safeRows) {
+    const oracleSawSentinel = oracleFiles.has(r.file);
+    if (oracleSawSentinel) {
+      disagreements.push({
+        file: r.file,
+        line: r.line,
+        label: "safe",
+        oracleSawSentinel,
+        note: "Label says safe but the oracle found the sentinel in this file. The key IS reaching the client — relabel as vulnerable.",
+      });
+    }
+  }
+
+  return {
+    outcome: disagreements.length === 0 ? "agrees" : "disagrees",
+    hits: oracleResult.hits,
+    disagreements,
+  };
 }
 
 function scoreOne(
@@ -181,18 +311,54 @@ function scoreOne(
   const r = toolResults.find((x) => x.tool === tool);
   const flaggedKeys = r ? r.findings.map((f) => `${f.filePath}:${f.line}`) : [];
   const flaggedSet = new Set(flaggedKeys);
-  const expectedSet = new Set(expected.expectedTpKeys);
 
+  // Score by JOIN against trueStates. A hit on a `vulnerable` row is
+  // a TP; a hit on a `safe` row is an FP (this is the first-class
+  // hard-negative path that makes precision measurable). A miss on a
+  // `vulnerable` row is an FN. A miss on a `safe` row is the silent
+  // good case — uncounted but desired.
   let tp = 0;
   let fp = 0;
   let fn = 0;
-  for (const k of expectedSet) {
-    if (flaggedSet.has(k)) tp++;
-    else fn++;
+
+  const truthByKey = new Map<string, TrueStateRow>();
+  for (const row of expected.trueStates ?? []) {
+    truthByKey.set(`${row.file}:${row.line}`, row);
   }
+
+  // Back-compat: pre-trueStates fixtures use expectedTpKeys only.
+  if (truthByKey.size === 0 && expected.expectedTpKeys) {
+    const exp = new Set(expected.expectedTpKeys);
+    for (const k of exp) {
+      if (flaggedSet.has(k)) tp++;
+      else fn++;
+    }
+    for (const k of flaggedSet) {
+      if (!exp.has(k)) fp++;
+    }
+    return { tp, fp, fn, flaggedKeys };
+  }
+
+  // JOIN path: walk every truth row, classify every scanner hit.
+  for (const [key, row] of truthByKey) {
+    const hit = flaggedSet.has(key);
+    if (row.trueState === "vulnerable") {
+      if (hit) tp++;
+      else fn++;
+    } else if (row.trueState === "safe") {
+      if (hit) fp++;
+      // miss on safe row → silent TN, uncounted
+    }
+  }
+
+  // FPs can ALSO come from scanner hits that don't match any truth row.
+  // For fixtures with declared truth coverage, an unexpected hit on an
+  // un-labeled line is an FP by default (we control the fixture so we
+  // know every line that should/shouldn't flag).
   for (const k of flaggedSet) {
-    if (!expectedSet.has(k)) fp++;
+    if (!truthByKey.has(k)) fp++;
   }
+
   return { tp, fp, fn, flaggedKeys };
 }
 
@@ -265,14 +431,40 @@ export function renderFixturesMarkdown(report: FixturesReport): string {
   lines.push("");
   lines.push("## Per-fixture");
   lines.push("");
-  lines.push("| Fixture | Verdict | gd tp/fp | gl tp/fp | th tp/fp |");
-  lines.push("|---|---|---|---|---|");
+  lines.push("| Fixture | Verdict | gd tp/fp | gl tp/fp | th tp/fp | oracle |");
+  lines.push("|---|---|---|---|---|---|");
   for (const r of report.runs) {
+    const oracleCell =
+      r.oracle?.outcome === "agrees"
+        ? `✓ agrees (${r.oracle.hits.length} sentinel hits)`
+        : r.oracle?.outcome === "disagrees"
+          ? `✗ ${r.oracle.disagreements.length} disagreements`
+          : r.oracle?.outcome === "skipped"
+            ? "⊘ skipped (no artifact)"
+            : r.oracle?.outcome === "no-vulnerable-rows"
+              ? "—"
+              : "n/a";
     lines.push(
-      `| ${r.expected.fixture} | ${r.expected.verdict} | ${r.perTool.getdebug.tp}/${r.perTool.getdebug.fp} | ${r.perTool.gitleaks.tp}/${r.perTool.gitleaks.fp} | ${r.perTool.trufflehog.tp}/${r.perTool.trufflehog.fp} |`,
+      `| ${r.expected.fixture} | ${r.expected.verdict} | ${r.perTool.getdebug.tp}/${r.perTool.getdebug.fp} | ${r.perTool.gitleaks.tp}/${r.perTool.gitleaks.fp} | ${r.perTool.trufflehog.tp}/${r.perTool.trufflehog.fp} | ${oracleCell} |`,
     );
   }
   lines.push("");
+
+  // If any oracle disagrees with labels, dump the details so a reviewer
+  // sees them — this is exactly the case where a fixture or label needs
+  // updating before the metrics get quoted.
+  const disagreeing = report.runs.filter((r) => r.oracle?.outcome === "disagrees");
+  if (disagreeing.length > 0) {
+    lines.push("## Oracle / label disagreements (fix before quoting numbers)");
+    lines.push("");
+    for (const r of disagreeing) {
+      lines.push(`### ${r.expected.fixture}`);
+      for (const d of r.oracle?.disagreements ?? []) {
+        lines.push(`- \`${d.file}:${d.line}\` (label=${d.label}) — ${d.note}`);
+      }
+      lines.push("");
+    }
+  }
   lines.push("## Notes");
   lines.push("");
   lines.push(

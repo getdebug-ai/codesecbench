@@ -22,7 +22,14 @@
       "note": "Used in a `\"use client\"` component — value is baked into the shipped JS"
     }
   ],
-  "expectedTpKeys": [
-    ".env.local:2"
+  "trueStates": [
+    {
+      "file": ".env.local",
+      "line": 2,
+      "trueState": "vulnerable",
+      "rationale": "Key value with NEXT_PUBLIC_ prefix in .env.local will be inlined into every client bundle Next.js builds. Anyone with the deployed app can view-source.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    }
   ]
 }

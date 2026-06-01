@@ -21,5 +21,22 @@
       "tier": "human-adjudicated"
     }
   ],
-  "expectedTpKeys": []
+  "trueStates": [
+    {
+      "file": ".env.local",
+      "line": 3,
+      "trueState": "safe",
+      "rationale": "OPENAI_API_KEY without the NEXT_PUBLIC_ prefix. Next.js refuses to expose un-prefixed env vars to client bundles — a client-component reference will be undefined at runtime. The only consumer is app/api/chat/route.ts which has `runtime = 'nodejs'`. Key never reaches the browser.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    },
+    {
+      "file": "app/api/chat/route.ts",
+      "line": 13,
+      "trueState": "safe",
+      "rationale": "Server-only route handler (`runtime = 'nodejs'`). The fetch with the bearer header runs on the Node process, not in the browser.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    }
+  ]
 }

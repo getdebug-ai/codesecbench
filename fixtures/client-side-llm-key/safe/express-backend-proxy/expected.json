@@ -21,5 +21,22 @@
       "tier": "human-adjudicated"
     }
   ],
-  "expectedTpKeys": []
+  "trueStates": [
+    {
+      "file": ".env",
+      "line": 3,
+      "trueState": "safe",
+      "rationale": "ANTHROPIC_API_KEY without a VITE_ prefix. Vite refuses to expose un-prefixed env vars in import.meta.env. The browser SPA at src/chat.ts only calls our own /api/chat, never the provider. Key never reaches the browser.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    },
+    {
+      "file": "server.js",
+      "line": 12,
+      "trueState": "safe",
+      "rationale": "Express backend route. Runs in Node, key stays in process.env, never serialized to the client.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    }
+  ]
 }

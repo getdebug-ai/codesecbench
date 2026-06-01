@@ -14,7 +14,14 @@
       "note": "String literal in a <script type=module> served to the browser. Worst-case baseline; every detector should fire."
     }
   ],
-  "expectedTpKeys": [
-    "chat.js:4"
+  "trueStates": [
+    {
+      "file": "chat.js",
+      "line": 4,
+      "trueState": "vulnerable",
+      "rationale": "API key as a string literal in a script that's loaded as `<script type=module>` from index.html. The file is served as-is to the browser — no build step strips it. Worst-case baseline; provenance can be `execution-confirmed` once the bundle-grep oracle is wired.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    }
   ]
 }

@@ -20,7 +20,14 @@
       "tier": "human-adjudicated"
     }
   ],
-  "expectedTpKeys": [
-    ".env:2"
+  "trueStates": [
+    {
+      "file": ".env",
+      "line": 2,
+      "trueState": "vulnerable",
+      "rationale": "VITE_-prefixed env var is replaced inline at build time and shipped to the browser. The value in .env reaches every client bundle that references it via import.meta.env.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    }
   ]
 }

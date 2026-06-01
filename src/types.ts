@@ -51,6 +51,30 @@ export interface LabelEntry {
   reviewer?: string;
   // ISO timestamp the label was applied.
   reviewedAt?: string;
+
+  // Live-credential handling — see [[bench-no-raw-live-secrets]] in
+  // session memory. When a finding represents a real credential found
+  // in a public repo, we record ONLY the fingerprint and a
+  // one-time-validated boolean, never the raw value.
+  //
+  //   fingerprint:  sha256 of the canonical secret form (provider-specific
+  //                 canonicalisation — e.g. for an `hf_<34+>` token, hash
+  //                 the entire matched string after trimming).
+  //   provider:     "huggingface" | "openai" | "anthropic" | "aws" | ...
+  //   validatedLive: result of a one-time provider status check.
+  //                 The check itself must redact the credential from logs.
+  //   validatedAt:  ISO timestamp of the validation.
+  fingerprint?: string;
+  provider?: string;
+  validatedLive?: boolean;
+  validatedAt?: string;
+
+  // Disclosure status. For findings where validatedLive=true, we owe the
+  // repo owner + the provider a heads-up before publishing analysis that
+  // names the repo. Tracked here so the bench page can omit not-yet-
+  // disclosed findings from public surfaces.
+  disclosedAt?: string;
+  disclosedTo?: ("repo-owner" | "provider")[];
 }
 
 export interface RepoLabels {
