@@ -2,8 +2,24 @@
   "name": "codesecbench",
   "version": "0.1.0",
   "private": true,
-  "description": "CodeSecBench — reproducible harness for benchmarking code-level AI-app security scanners. Compares detectors against a corpus of public repos + hand-crafted fixtures for client-side LLM key exposure, prompt injection (planned), and unsafe tool output (planned). Code/scanner-side scope — distinct from model-side benchmarks like aisecbench.com.",
+  "description": "CodeSecBench — reproducible harness for benchmarking code-level AI-app security scanners. Compares detectors against a corpus of public repos + hand-crafted fixtures for client-side LLM key exposure, prompt injection, unsafe tool output, PII in prompts, unsafe role merges, and unbounded streams. Code/scanner-side scope — distinct from model-side benchmarks like aisecbench.com.",
   "license": "MIT",
+  "homepage": "https://github.com/getdebug-ai/codesecbench",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/getdebug-ai/codesecbench.git"
+  },
+  "bugs": "https://github.com/getdebug-ai/codesecbench/issues",
+  "keywords": [
+    "benchmark",
+    "security",
+    "sast",
+    "ai-security",
+    "scanner-comparison",
+    "getdebug",
+    "gitleaks",
+    "trufflehog"
+  ],
   "type": "module",
   "scripts": {
     "scan": "tsx src/index.ts scan",
