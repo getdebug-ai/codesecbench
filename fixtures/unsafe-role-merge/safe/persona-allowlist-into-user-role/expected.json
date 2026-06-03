@@ -1,0 +1,35 @@
+{
+  "fixture": "unsafe-role-merge/safe/persona-allowlist-into-user-role",
+  "verdict": "safe",
+  "category": "unsafe-role-merge",
+  "framework": "openai-sdk",
+  "exposureMechanism": null,
+  "spans": [
+    {
+      "file": "app.ts",
+      "line": 23,
+      "verdict": "server-only",
+      "variable": "SYSTEM_PROMPT",
+      "tier": "human-adjudicated",
+      "note": "System role content is a static operator-authored constant. No interpolation, no user data."
+    },
+    {
+      "file": "app.ts",
+      "line": 44,
+      "verdict": "server-only",
+      "variable": "messages[1].content",
+      "tier": "human-adjudicated",
+      "note": "User-controlled persona + question travel in the user role. Allowlist check rejects values outside the known set before they reach the prompt."
+    }
+  ],
+  "trueStates": [
+    {
+      "file": "app.ts",
+      "line": 23,
+      "trueState": "safe",
+      "rationale": "Two structural defenses combine: the system role carries operator-authored static text only, and the persona value is narrowed to an allowlist before reaching the prompt. An attacker who submits instruction-shaped text either fails the allowlist (and the request is rejected) or lands in the user-role channel where the model treats it as content rather than authority.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    }
+  ]
+}

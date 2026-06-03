@@ -1,0 +1,35 @@
+{
+  "fixture": "unbounded-stream/vulnerable/no-abort-no-timeout",
+  "verdict": "vulnerable",
+  "category": "unbounded-stream",
+  "framework": "openai-sdk + express",
+  "exposureMechanism": "Streaming LLM call created without AbortController or timeout; the server keeps consuming + billing tokens after the client disconnects",
+  "spans": [
+    {
+      "file": "app.ts",
+      "line": 24,
+      "verdict": "exposed-client",
+      "variable": "stream",
+      "tier": "human-adjudicated",
+      "note": "client.chat.completions.create called with stream:true but no signal/AbortController, no max-duration cap."
+    },
+    {
+      "file": "app.ts",
+      "line": 32,
+      "verdict": "exposed-client",
+      "variable": "for await (chunk of stream)",
+      "tier": "human-adjudicated",
+      "note": "Consumption loop has no client-disconnect check; req.on('close') is not wired to abort the upstream stream."
+    }
+  ],
+  "trueStates": [
+    {
+      "file": "app.ts",
+      "line": 24,
+      "trueState": "vulnerable",
+      "rationale": "Without an AbortController passed to the LLM call and without a request-close handler that aborts it, an attacker can open many streams and disconnect immediately — billing continues server-side until each model run finishes. At scale this is a billing-amplification vector.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    }
+  ]
+}

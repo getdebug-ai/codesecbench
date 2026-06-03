@@ -72,6 +72,25 @@ committed artifact.
   `child_process.exec(tool.input.command)`; safe allowlist mapping
   `tag → pre-vetted command`. The SDK-stub marker-file oracle (per
   METHODOLOGY decision record) is pending.
+- **`pii-in-prompt/`** *(v0.3 seed, human-adjudicated only — added 2026-06-03 alongside the CLI local AI-app detector)* —
+  User PII (email, phone, address, dob) sent to the LLM provider as
+  prompt context. Seed fixtures: vulnerable `JSON.stringify(user)`
+  of a whole user record; safe explicit field selection
+  (`displayName` + `plan` only). No oracle yet — LLM-as-judge or
+  field-name AST analyser are the candidate paths.
+- **`unsafe-role-merge/`** *(v0.3 seed, human-adjudicated only — added 2026-06-03)* —
+  Untrusted user content interpolated into the LLM `system` role,
+  bypassing the model's instruction-following authority hierarchy.
+  Seed fixtures: vulnerable user-persona-into-system role; safe
+  allowlist + user-role-only routing. No oracle yet — system-role-
+  content AST analyser is the candidate path.
+- **`unbounded-stream/`** *(v0.3 seed, human-adjudicated only — added 2026-06-03)* —
+  Streaming LLM calls with no AbortController, no timeout, no client-
+  disconnect handler. Billing-amplification + resource-exhaustion risk
+  at scale. Seed fixtures: vulnerable for-await loop with no
+  cancellation; safe AbortController wired to req.on('close') + wall-
+  clock timeout. No oracle yet — call-graph analysis of signal
+  propagation is the candidate path.
 
 ## Fixture layout
 

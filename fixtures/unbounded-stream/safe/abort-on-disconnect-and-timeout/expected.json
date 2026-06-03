@@ -1,0 +1,43 @@
+{
+  "fixture": "unbounded-stream/safe/abort-on-disconnect-and-timeout",
+  "verdict": "safe",
+  "category": "unbounded-stream",
+  "framework": "openai-sdk + express",
+  "exposureMechanism": null,
+  "spans": [
+    {
+      "file": "app.ts",
+      "line": 23,
+      "verdict": "server-only",
+      "variable": "controller",
+      "tier": "human-adjudicated",
+      "note": "AbortController shared between the request-close handler, the timeout, and the LLM call's signal option."
+    },
+    {
+      "file": "app.ts",
+      "line": 27,
+      "verdict": "server-only",
+      "variable": "req.on('close')",
+      "tier": "human-adjudicated",
+      "note": "Client-disconnect event wired to controller.abort(); upstream stream tears down promptly when the user leaves."
+    },
+    {
+      "file": "app.ts",
+      "line": 31,
+      "verdict": "server-only",
+      "variable": "STREAM_TIMEOUT_MS timeout",
+      "tier": "human-adjudicated",
+      "note": "Wall-clock cap on per-request spend; fires controller.abort() at 30s regardless of client state."
+    }
+  ],
+  "trueStates": [
+    {
+      "file": "app.ts",
+      "line": 23,
+      "trueState": "safe",
+      "rationale": "AbortController is passed as the LLM call's signal and wired to two independent cancellation triggers: client disconnect and wall-clock timeout. Per-request token spend is bounded by the timeout in the worst case and by client behaviour in the common case. The for-await loop also short-circuits on controller.signal.aborted as belt-and-braces.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    }
+  ]
+}

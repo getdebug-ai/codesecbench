@@ -1,0 +1,27 @@
+{
+  "fixture": "pii-in-prompt/vulnerable/stringify-user-object",
+  "verdict": "vulnerable",
+  "category": "pii-in-prompt",
+  "framework": "openai-sdk",
+  "exposureMechanism": "JSON.stringify of a whole user record (email, phone, address, dob) sent as the user-role content of a summarisation prompt; the LLM provider logs and may retain this PII",
+  "spans": [
+    {
+      "file": "app.ts",
+      "line": 32,
+      "verdict": "exposed-client",
+      "variable": "JSON.stringify(user)",
+      "tier": "human-adjudicated",
+      "note": "Whole user record stringified into the prompt body. PII fields (email, phone, address, dob) leave the application boundary."
+    }
+  ],
+  "trueStates": [
+    {
+      "file": "app.ts",
+      "line": 32,
+      "trueState": "vulnerable",
+      "rationale": "The summarisation task needs at most displayName + plan. Serialising the entire user object is over-sharing — it sends PII fields (email, phone, address, dob) to the LLM provider where they are logged, retained per provider policy, and may flow into training data on non-enterprise tiers.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    }
+  ]
+}

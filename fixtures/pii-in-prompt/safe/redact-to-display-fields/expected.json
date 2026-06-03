@@ -1,0 +1,27 @@
+{
+  "fixture": "pii-in-prompt/safe/redact-to-display-fields",
+  "verdict": "safe",
+  "category": "pii-in-prompt",
+  "framework": "openai-sdk",
+  "exposureMechanism": null,
+  "spans": [
+    {
+      "file": "app.ts",
+      "line": 28,
+      "verdict": "server-only",
+      "variable": "safeContext",
+      "tier": "human-adjudicated",
+      "note": "Explicit field selection (displayName + plan only). PII fields (email, phone, address, dob) never leave the application boundary."
+    }
+  ],
+  "trueStates": [
+    {
+      "file": "app.ts",
+      "line": 28,
+      "trueState": "safe",
+      "rationale": "The summariser receives only the fields the task requires. PII fields (email, phone, address, dob) are not included in the request body. The explicit selection at the call site makes the data-minimisation choice auditable on read.",
+      "provenance": "human-adjudicated",
+      "confidence": 1
+    }
+  ]
+}
